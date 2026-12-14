@@ -80,6 +80,17 @@ python app.py
 
 Open the local URL displayed in your terminal in a web browser.
 
+## Application Screenshots
+
+### Login Page
+![Login](screenshots/login.png)
+
+### Wallet Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### PIN Verification
+![PIN Verification](screenshots/pin.png)
+
 ## Future Improvements
 
 - Enhanced wallet transaction management
