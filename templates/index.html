@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Wallet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app">
+  <div class="app-title">E-Wallet</div>
+
+  <!-- ============================================================
+       SCREEN 1: USER ID ENTRY
+       ============================================================ -->
+  <div id="screen-login" class="card">
+    <h2>Enter your user ID</h2>
+    <label for="input-userid">User ID</label>
+    <input type="text" id="input-userid" placeholder="e.g. rahul123">
+    <div class="error-text" id="login-error"></div>
+    <button class="btn-primary" onclick="handleLogin()">Continue</button>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 2: NEW USER - INITIAL DEPOSIT
+       ============================================================ -->
+  <div id="screen-newuser" class="card hidden">
+    <h2>Welcome! Set up your wallet</h2>
+    <p style="color:var(--text-muted); font-size:14px;">
+      User ID <b id="newuser-id"></b> is new. Link your bank account and add an opening deposit to activate your wallet.
+    </p>
+
+    <label for="input-account-holder">Account holder name</label>
+    <input type="text" id="input-account-holder" placeholder="As per bank records">
+
+    <label for="input-account-number">Account number</label>
+    <input type="text" id="input-account-number" placeholder="e.g. 123456789012" inputmode="numeric">
+
+    <label for="input-ifsc">IFSC code</label>
+    <input type="text" id="input-ifsc" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;">
+
+    <label for="input-upi">UPI ID</label>
+    <input type="text" id="input-upi" placeholder="e.g. name@bank">
+
+    <label for="input-phone">Phone number</label>
+    <input type="tel" id="input-phone" placeholder="10-digit mobile number, e.g. 9876543210">
+
+    <label for="input-new-pin">Create a 4-digit PIN</label>
+    <input type="password" id="input-new-pin" placeholder="••••" inputmode="numeric" maxlength="4">
+
+    <label for="input-confirm-pin">Confirm PIN</label>
+    <input type="password" id="input-confirm-pin" placeholder="••••" inputmode="numeric" maxlength="4">
+
+    <label for="input-initial-deposit">Amount to move from bank to wallet</label>
+    <input type="number" id="input-initial-deposit" placeholder="0" min="1">
+
+    <div class="error-text" id="newuser-error"></div>
+    <button class="btn-primary" onclick="handleInitialDeposit()">Link bank and create wallet</button>
+    <div class="logout-link" onclick="goToLogin()">Back</div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 2b: EXISTING USER - PIN ENTRY
+       ============================================================ -->
+  <div id="screen-pin" class="card hidden">
+    <h2>Enter your PIN</h2>
+    <p style="color:var(--text-muted); font-size:14px;">
+      Welcome back, <b id="pin-userid"></b>. Enter your 4-digit PIN to continue.
+    </p>
+    <label for="input-login-pin">PIN</label>
+    <input type="password" id="input-login-pin" placeholder="••••" inputmode="numeric" maxlength="4">
+    <div class="error-text" id="pin-error"></div>
+    <button class="btn-primary" onclick="verifyPin()">Unlock wallet</button>
+    <div class="logout-link" onclick="goToForgotPin()">Forgot PIN?</div>
+    <div class="logout-link" onclick="goToLogin()">Back</div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 2c: FORGOT PIN - RESET VIA OTP
+       ============================================================ -->
+  <div id="screen-forgot-pin" class="card hidden">
+    <h2>Reset your PIN</h2>
+
+    <!-- Stage 1: send OTP to the registered phone number -->
+    <div id="forgot-stage-request">
+      <p style="color:var(--text-muted); font-size:14px;">
+        We'll send a one-time password to your registered phone number
+        ending in <b id="forgot-phone-hint"></b>.
+      </p>
+      <div class="error-text" id="forgot-request-error"></div>
+      <button class="btn-primary" onclick="sendOtp()">Send OTP</button>
+      <div class="logout-link" onclick="goToPinScreen()">Back</div>
+    </div>
+
+    <!-- Stage 2: enter OTP + set a new PIN -->
+    <div id="forgot-stage-verify" class="hidden">
+      <div class="otp-note">
+        Demo mode: no real SMS is sent. Your OTP is <b id="otp-demo-display"></b>.
+      </div>
+      <label for="input-otp">Enter OTP</label>
+      <input type="password" id="input-otp" placeholder="4-digit OTP" inputmode="numeric" maxlength="4">
+      <label for="input-reset-pin">New PIN</label>
+      <input type="password" id="input-reset-pin" placeholder="••••" inputmode="numeric" maxlength="4">
+      <label for="input-reset-confirm-pin">Confirm new PIN</label>
+      <input type="password" id="input-reset-confirm-pin" placeholder="••••" inputmode="numeric" maxlength="4">
+      <div class="error-text" id="forgot-verify-error"></div>
+      <button class="btn-primary" onclick="resetPin()">Reset PIN</button>
+      <div class="logout-link" onclick="goToPinScreen()">Cancel</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 3: DASHBOARD (EXISTING USER)
+       ============================================================ -->
+  <div id="screen-dashboard" class="hidden">
+
+    <div class="card">
+      <div class="user-tag">Logged in as <b id="dash-userid"></b></div>
+      <div class="balance-label">Current balance</div>
+      <div class="balance-amount" id="dash-balance">₹0</div>
+
+      <div class="btn-row">
+        <button class="btn-deposit" onclick="openTxForm('deposit')">Deposit</button>
+        <button class="btn-withdraw" onclick="openTxForm('withdraw')">Withdraw</button>
+      </div>
+    </div>
+
+    <!-- Linked bank account -->
+    <div class="card" id="bank-view-card">
+      <h2>Linked bank account</h2>
+      <div id="bank-details-display"></div>
+    </div>
+
+    <!-- Deposit / withdraw form (hidden until a button above is clicked) -->
+    <div class="card hidden" id="tx-form-card">
+      <h2 id="tx-form-title">Deposit</h2>
+      <label for="input-tx-amount">Amount</label>
+      <input type="number" id="input-tx-amount" placeholder="0" min="1">
+      <div class="error-text" id="tx-error"></div>
+      <button class="btn-primary" id="tx-submit-btn" onclick="submitTx()">Confirm</button>
+      <button class="btn-secondary" onclick="closeTxForm()">Cancel</button>
+    </div>
+
+    <div class="card">
+      <h2>Transaction history</h2>
+      <div id="tx-history"></div>
+    </div>
+
+    <div class="card">
+      <h2>Monthly expense record</h2>
+      <p style="color:var(--text-muted); font-size:13px; margin-top:-8px;">
+        Total withdrawals grouped by month
+      </p>
+      <div id="monthly-expenses"></div>
+    </div>
+
+    <div class="logout-link" onclick="goToLogin()">Log out</div>
+  </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
